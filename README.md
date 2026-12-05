@@ -27,12 +27,19 @@ Vite forwards `/api` to Express during development. The production Express serve
 
 ## Run locally
 
-Use Node.js 22.13+ on the 22.x line or Node.js 24+, npm, and either PostgreSQL 17 or Docker with Compose. From a fresh checkout, run:
+Use Node.js 22.13+ on the 22.x line or Node.js 24+, npm, and either PostgreSQL 17 or Docker with Compose. Start by installing dependencies and creating the local environment file.
 
 ```bash
 npm ci
 cp .env.example .env
 node -e 'const fs = require("node:fs"); const { randomBytes } = require("node:crypto"); const file = ".env"; const env = fs.readFileSync(file, "utf8"); fs.writeFileSync(file, env.replace("replace-this-with-a-long-random-local-secret", randomBytes(48).toString("hex"))); fs.chmodSync(file, 0o600);'
+```
+
+### Docker Compose
+
+Start the PostgreSQL development and test services, then run the app on the host.
+
+```bash
 docker compose --profile test up -d --wait
 npm run db:migrate
 npm run db:seed
@@ -40,6 +47,8 @@ npm run dev
 ```
 
 Open [Sweety locally](http://localhost:5173). The Express API listens on port 4000. The development database listens on loopback port 5432, and the separate test database listens on port 5433. Both have persistent volumes and health checks.
+
+To stop the Compose services while retaining their volumes, run `docker compose --profile test down`.
 
 **Local demo credentials**
 
@@ -51,7 +60,7 @@ These are public, local demonstration credentials. The seed uses dates relative 
 
 ### PostgreSQL without Docker
 
-Create two databases in your PostgreSQL installation with a role that owns them. Adjust both connection strings in `.env` to match your role, host and ports.
+If you use a local PostgreSQL installation, complete the environment setup above and skip the Compose commands. Create the two databases with a role that owns them. Update both connection strings in `.env` to match your role, host, and ports. A single PostgreSQL server can host both databases.
 
 ```bash
 createdb sweety
@@ -61,7 +70,7 @@ npm run db:seed
 npm run dev
 ```
 
-To stop the Compose services while retaining their volumes, run `docker compose --profile test down`. Use `npm run db:generate` after a schema change and commit the generated migration with its metadata. Use `npm run db:migrate` to apply migrations.
+For either setup, use `npm run db:generate` after a schema change and commit the generated migration with its metadata. Use `npm run db:migrate` to apply migrations.
 
 ### Environment
 
@@ -95,7 +104,7 @@ npm run build
 
 The backend suite uses real PostgreSQL through Supertest. It requires a dedicated test database, applies the committed migrations, and uses uniquely named synthetic users that it removes after the run. Frontend form tests use React Testing Library and jsdom. The GitHub Actions workflow installs from the lockfile, starts a PostgreSQL service, runs migrations, executes both suites, and builds the application.
 
-The local submission verification passed 33 PostgreSQL integration tests and six form tests. The production build passed, and a Chromium smoke run over local HTTPS verified the secure cookie, registration, refresh, reading management, user isolation, reports, chart, pagination, logout and responsive layouts. GitHub Actions has been configured, and its first hosted run is pending repository submission.
+Submission verification used a clean copy of the repository and fresh PostgreSQL development and test databases. Installation, migrations, lint, formatting, type checking, 33 PostgreSQL integration tests, six form tests, and the production build passed. A second seed run inserted zero additional readings. A Chromium smoke run over local HTTPS verified the secure cookie, registration, refresh, reading management, user isolation, reports, chart, pagination, logout, and responsive layouts. The first hosted GitHub Actions run is pending publication.
 
 ### Production
 
@@ -154,7 +163,7 @@ Docker Compose provides separate PostgreSQL services. The application runs throu
 ## Two-to-three-minute demo
 
 1. **0:00–0:25** · Open Sweety and log in with the local demo account. Refresh to show that the session persists.
-2. **0:25–0:55** · Show daily completion and the four metrics. Switch to Month-to-date and Monthly and point out their exact ranges. Scroll to the trend and inspect a recorded point.
+2. **0:25–0:55** · Show daily completion and the four metrics. Switch to Month-to-date and Monthly and point out their exact ranges. Inspect a recorded point in the monthly trend.
 3. **0:55–1:35** · Add a reading in an open slot. Try a decimal to show the field error, correct it to a whole number, and save. Point out the updated count and average.
 4. **1:35–2:15** · Open Readings, filter to today, edit the saved value, and then delete that reading through the confirmation dialog.
 5. **2:15–2:35** · Switch to a mobile viewport to show the navigation, then log out.

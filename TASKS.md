@@ -12,7 +12,8 @@
 - [x] Submission: idempotent seed, CI configuration, setup, browser screenshots, and demo script.
 - [x] Local acceptance: clean install, lint, formatting, typecheck, 33 PostgreSQL tests, six form tests, and production build.
 - [x] Production browser acceptance: local HTTPS, Secure HttpOnly cookie, core workflows, chart, pagination, and responsive navigation.
-- [ ] Hosted GitHub Actions and video recording require submission to the evaluator.
+- [x] Final submission audit: verify a clean repository copy against fresh PostgreSQL databases, inspect Git history, and scan for secrets.
+- [ ] Public GitHub repository and first hosted Actions run are pending publication.
 
 ## Decisions
 
@@ -20,6 +21,5 @@
 - Use the configured application timezone for date validation and report selection.
 - Lock the owning user row before changing readings so same-user writes and conflict checks serialize.
 - Use a signed, expiring JWT in an HttpOnly cookie, with explicit origin checks on browser mutations.
-
 - Use a fixed Docker Compose project name so the setup commands work from differently named checkouts.
 - Keep the app on the host for local development and use Compose for the PostgreSQL services.
