@@ -1,6 +1,7 @@
 import type {
   Reading,
   ReadingInput,
+  ReadingsPageData,
   Report,
   ReportKind,
   Session,
@@ -86,11 +87,21 @@ export const api = {
   register: (values: { name: string; email: string; password: string }) =>
     request<Session>('/auth/register', 'POST', values),
   logout: () => request<null>('/auth/logout', 'POST'),
-  list: (filters: Filters, signal?: AbortSignal) => {
+  list: (
+    filters: Filters & { page?: number; limit?: number },
+    signal?: AbortSignal,
+  ) => {
     const params = new URLSearchParams();
     if (filters.startDate) params.set('startDate', filters.startDate);
     if (filters.endDate) params.set('endDate', filters.endDate);
-    return request<Reading[]>(`/readings?${params}`, 'GET', undefined, signal);
+    if (filters.page !== undefined) params.set('page', String(filters.page));
+    if (filters.limit !== undefined) params.set('limit', String(filters.limit));
+    return request<ReadingsPageData>(
+      `/readings?${params}`,
+      'GET',
+      undefined,
+      signal,
+    );
   },
   save: (values: ReadingInput, id?: string) =>
     request<Reading>(

@@ -40,7 +40,9 @@ export const sessionQuery = queryOptions({
   refetchInterval: 60_000,
 });
 
-export const readingsQuery = (filters: Filters = {}) =>
+export const readingsQuery = (
+  filters: Filters & { page?: number; limit?: number } = {},
+) =>
   queryOptions({
     queryKey: ['readings', filters],
     queryFn: ({ signal }) => api.list(filters, signal),

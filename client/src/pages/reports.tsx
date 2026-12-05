@@ -7,7 +7,7 @@ import {
 } from '@/features/reports/components';
 import { useSession } from '@/layouts/app-layout';
 
-export function ReportsPage() {
+export default function ReportsPage() {
   const { today, selectedDate, selectDate } = useSession();
   const [kind, setKind] = useState<ReportKind>('daily');
   return (

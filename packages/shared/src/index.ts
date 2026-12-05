@@ -20,7 +20,8 @@ export const INVALID_VALUE_MESSAGE =
   'Value must be a whole number between 40 and 600 mg/dl.';
 
 export function duplicateMessage(slot: Slot) {
-  return `You already have an ${slotLabels[slot]} reading for this date.`;
+  const article = slot === 'MORNING_FASTING' ? 'a' : 'an';
+  return `You already have ${article} ${slotLabels[slot]} reading for this date.`;
 }
 
 export function calendarToday(timezone: string, now = new Date()) {
@@ -119,6 +120,13 @@ export type Reading = ReadingInput & {
   userId: string;
   createdAt: string;
   updatedAt: string;
+};
+export type ReadingsPageData = {
+  readings: Reading[];
+  totalCount: number;
+  totalPages: number;
+  page: number;
+  pageSize: number;
 };
 export type Session = {
   user: { id: string; name: string; email: string };

@@ -17,16 +17,17 @@ import { messageFor } from '@/lib/api';
 import type { Filters } from '@/lib/api';
 import { readingsQuery } from '@/lib/queries';
 
-export function ReadingsPage() {
+export default function ReadingsPage() {
   const { today } = useSession();
   const { open, editor, notice, setNotice } = useReadingEditor(today);
   const [draft, setDraft] = useState<Filters>({});
   const [filters, setFilters] = useState<Filters>({});
+  const [page, setPage] = useState(1);
   const [filterError, setFilterError] = useState('');
   const [deleting, setDeleting] = useState<Reading>();
   const deleteOpener = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const list = useQuery(readingsQuery(filters));
+  const list = useQuery(readingsQuery({ ...filters, page }));
 
   return (
     <div className="space-y-6">
@@ -56,6 +57,7 @@ export function ReadingsPage() {
             setFilterError('End date must be on or after start date.');
             return;
           }
+          setPage(1);
           setFilters({
             startDate: draft.startDate || undefined,
             endDate: draft.endDate || undefined,
@@ -101,6 +103,7 @@ export function ReadingsPage() {
               onClick={() => {
                 setDraft({});
                 setFilters({});
+                setPage(1);
                 setFilterError('');
               }}
             >
@@ -130,14 +133,47 @@ export function ReadingsPage() {
             />
           </div>
         ) : (
-          <ReadingsTable
-            rows={list.data}
-            onEdit={(reading) => open(reading.date, reading.slot, reading)}
-            onDelete={(reading, opener) => {
-              deleteOpener.current = opener;
-              setDeleting(reading);
-            }}
-          />
+          <>
+            <ReadingsTable
+              rows={list.data.readings}
+              onEdit={(reading) => open(reading.date, reading.slot, reading)}
+              onDelete={(reading, opener) => {
+                deleteOpener.current = opener;
+                setDeleting(reading);
+              }}
+            />
+            {(list.data.totalPages > 1 || page > 1) && (
+              <nav
+                aria-label="Readings pagination"
+                className="flex flex-wrap items-center justify-between gap-2 border-t border-border p-3 sm:px-5"
+              >
+                <p className="text-sm text-muted-foreground">
+                  Page {page} of {list.data.totalPages || 1} ·{' '}
+                  {list.data.totalCount} readings
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page === 1}
+                    onClick={() =>
+                      setPage(Math.min(page - 1, list.data.totalPages || 1))
+                    }
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={page >= list.data.totalPages}
+                    onClick={() => setPage(page + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </nav>
+            )}
+          </>
         )}
       </section>
 
@@ -150,6 +186,8 @@ export function ReadingsPage() {
           close={() => setDeleting(undefined)}
           deleted={() => {
             setDeleting(undefined);
+            if (page > 1 && (list.data?.readings.length ?? 0) <= 1)
+              setPage(page - 1);
             setNotice('Reading deleted.');
           }}
         />

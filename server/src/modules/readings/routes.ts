@@ -2,12 +2,13 @@ import {
   calendarToday,
   dateSchema,
   duplicateMessage,
+  INVALID_VALUE_MESSAGE,
   MAX_READINGS_MESSAGE,
   readingSchema,
   slots,
 } from '@sweety/shared';
 import type { ReadingInput, Slot } from '@sweety/shared';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq } from 'drizzle-orm';
 import { Router } from 'express';
 import { z } from 'zod';
 import type { Config } from '../../config/env.js';
@@ -17,10 +18,19 @@ import { requireAuth } from '../../middleware/auth.js';
 import { ApiError, databaseError, success } from '../../utils/http.js';
 import { readingRange } from './queries.js';
 
-const rangeSchema = z
+const positiveInteger = (maximum: number) =>
+  z
+    .string()
+    .regex(/^[1-9]\d*$/, 'Enter a positive whole number.')
+    .transform(Number)
+    .pipe(z.number().int().max(maximum));
+
+const listSchema = z
   .strictObject({
     startDate: dateSchema.optional(),
     endDate: dateSchema.optional(),
+    page: positiveInteger(Math.floor(Number.MAX_SAFE_INTEGER / 100)).default(1),
+    limit: positiveInteger(100).default(20),
   })
   .refine(
     ({ startDate, endDate }) => !startDate || !endDate || startDate <= endDate,
@@ -97,7 +107,7 @@ async function writeAtSlot(
       throw conflict(input.slot, occupied.length === slots.length);
     }
     if (databaseError(error, '23514', 'readings_value_range')) {
-      const message = 'Value must be a whole number between 40 and 600 mg/dl.';
+      const message = INVALID_VALUE_MESSAGE;
       throw new ApiError(400, 'VALIDATION_ERROR', message, { value: message });
     }
     throw error;
@@ -109,13 +119,41 @@ export function readingRoutes(db: Database, config: Config) {
   router.use(requireAuth(config));
 
   router.get('/', async (request, response) => {
-    const { startDate, endDate } = rangeSchema.parse(request.query);
-    const rows = await db
-      .select()
-      .from(readings)
-      .where(readingRange(response.locals.userId as string, startDate, endDate))
-      .orderBy(desc(readings.date), asc(readings.slot));
-    success(response, rows);
+    const {
+      startDate,
+      endDate,
+      page,
+      limit: pageSize,
+    } = listSchema.parse(request.query);
+    const where = readingRange(
+      response.locals.userId as string,
+      startDate,
+      endDate,
+    );
+    const result = await db.transaction(
+      async (tx) => {
+        const [summary] = await tx
+          .select({ totalCount: count() })
+          .from(readings)
+          .where(where);
+        if (!summary) throw new Error('Count returned no row');
+        const { totalCount } = summary;
+        const totalPages = Math.ceil(totalCount / pageSize);
+        const rows =
+          page > totalPages
+            ? []
+            : await tx
+                .select()
+                .from(readings)
+                .where(where)
+                .orderBy(desc(readings.date), asc(readings.slot))
+                .limit(pageSize)
+                .offset((page - 1) * pageSize);
+        return { readings: rows, totalCount, totalPages, page, pageSize };
+      },
+      { isolationLevel: 'repeatable read', accessMode: 'read only' },
+    );
+    success(response, result);
   });
 
   router.post('/', async (request, response) => {

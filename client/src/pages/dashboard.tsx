@@ -1,7 +1,7 @@
 import type { ReportKind } from '@sweety/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ErrorState, Skeleton } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
@@ -20,12 +20,14 @@ import { useSession } from '@/layouts/app-layout';
 import { messageFor } from '@/lib/api';
 import { readingsQuery, reportQuery } from '@/lib/queries';
 
-export function DashboardPage() {
+const MonthlyChart = lazy(() => import('@/features/reports/monthly-chart'));
+
+export default function DashboardPage() {
   const { user, today, selectedDate, selectDate } = useSession();
   const [kind, setKind] = useState<ReportKind>('daily');
   const { open, editor, notice, setNotice } = useReadingEditor(today);
   const daily = useQuery(reportQuery('daily', selectedDate));
-  const recent = useQuery(readingsQuery());
+  const recent = useQuery(readingsQuery({ limit: 5 }));
 
   return (
     <div className="space-y-6">
@@ -94,10 +96,19 @@ export function DashboardPage() {
               />
             </div>
           ) : (
-            <ReadingsTable rows={recent.data.slice(0, 5)} />
+            <ReadingsTable rows={recent.data.readings} />
           )}
         </section>
       </div>
+      <Suspense
+        fallback={
+          <div role="status" aria-label="Loading monthly trend">
+            <Skeleton className="h-52" />
+          </div>
+        }
+      >
+        <MonthlyChart selectedDate={selectedDate} today={today} />
+      </Suspense>
       {editor}
       <Notice message={notice} dismiss={() => setNotice('')} />
     </div>

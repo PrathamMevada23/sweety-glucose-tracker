@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   duplicateMessage,
+  readingDateSchema,
   MAX_READINGS_MESSAGE,
   readingFormSchema,
   slotLabels,
@@ -9,6 +10,7 @@ import {
 import type { Reading, ReadingInput, Slot } from '@sweety/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, LoaderCircle } from 'lucide-react';
+import { useRef } from 'react';
 import type { RefObject } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
@@ -43,6 +45,7 @@ export function ReadingEditor({
   onSaved,
 }: Props) {
   const isEdit = Boolean(selection.reading);
+  const saving = useRef(false);
   const {
     register,
     control,
@@ -60,14 +63,14 @@ export function ReadingEditor({
   });
   const date = useWatch({ control, name: 'date' });
   const currentSlot = useWatch({ control, name: 'slot' });
-  const dateValid = /^\d{4}-\d{2}-\d{2}$/.test(date || '') && date <= today;
+  const dateValid = readingDateSchema(today).safeParse(date).success;
   const existing = useQuery({
     ...readingsQuery({ startDate: date, endDate: date }),
     enabled: dateValid,
   });
   const occupied =
-    existing.data
-      ?.filter((reading) => reading.id !== selection.reading?.id)
+    existing.data?.readings
+      .filter((reading) => reading.id !== selection.reading?.id)
       .map((reading) => reading.slot) ?? [];
   const full = occupied.length === slots.length;
   const currentOccupied = Boolean(
@@ -75,6 +78,7 @@ export function ReadingEditor({
   );
 
   const submit = handleSubmit(async (values) => {
+    if (saving.current) return;
     clearErrors('root');
     if (full || occupied.includes(values.slot)) {
       setError('slot', {
@@ -82,6 +86,7 @@ export function ReadingEditor({
       });
       return;
     }
+    saving.current = true;
     try {
       await api.save(values, selection.reading?.id);
       await refreshReadings();
@@ -99,11 +104,13 @@ export function ReadingEditor({
       if (!fieldError) setError('root', { message: messageFor(error) });
       if (error instanceof ApiError && error.status === 409)
         void existing.refetch();
+    } finally {
+      saving.current = false;
     }
   });
 
   function closeWhenReady() {
-    if (!isSubmitting) close();
+    if (!saving.current && !isSubmitting) close();
   }
 
   const slotError =
@@ -197,7 +204,7 @@ export function ReadingEditor({
                   ? 'Checking available slots…'
                   : existing.isError
                     ? 'Could not check slots. Sweety will validate when you save.'
-                    : `${occupied.length} of 4 slots occupied.`}
+                    : `${existing.data?.readings.length ?? 0} of 4 slots occupied.`}
               </p>
             )}
           </Field>

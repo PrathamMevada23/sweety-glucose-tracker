@@ -180,7 +180,11 @@ function AuthForm({ registration }: { registration: boolean }) {
   );
 }
 
-export function AuthPage({ registration = false }: { registration?: boolean }) {
+export default function AuthPage({
+  registration = false,
+}: {
+  registration?: boolean;
+}) {
   const session = useQuery(sessionQuery);
   if (session.isPending) return <LoadingScreen />;
   if (session.data) return <Navigate to="/" replace />;

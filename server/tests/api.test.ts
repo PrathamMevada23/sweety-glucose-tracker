@@ -258,9 +258,9 @@ describe('readings', () => {
       .get(prefix + '/readings')
       .query({ startDate: date, endDate: date })
       .expect(200);
-    expect(result.body.data.map((row: { value: number }) => row.value)).toEqual(
-      [40, 600],
-    );
+    expect(
+      result.body.data.readings.map((row: { value: number }) => row.value),
+    ).toEqual([40, 600]);
     await alice
       .get(prefix + '/readings')
       .query({ startDate: date, endDate: '2024-04-09' })
@@ -304,7 +304,7 @@ describe('readings', () => {
         .get(prefix + '/readings')
         .query({ startDate: date, endDate: date })
         .expect(200);
-      expect(rows.body.data).toHaveLength(initial + 1);
+      expect(rows.body.data.readings).toHaveLength(initial + 1);
     }
   });
 
@@ -336,6 +336,41 @@ describe('readings', () => {
     await add('2024-05-04', slots[0], 130).expect(201);
   });
 
+  it('paginates in deterministic date and slot order and validates page and limit', async () => {
+    const date = '2024-05-10';
+    await add(date, slots[3], 130).expect(201);
+    await add(date, slots[0], 100).expect(201);
+    await add('2024-05-09', slots[1], 110).expect(201);
+    await add(date, slots[2], 170, bob).expect(201);
+    const filters = { startDate: '2024-05-09', endDate: date, limit: 2 };
+    const get = (query: object) => alice.get(prefix + '/readings').query(query);
+    const first = await get(filters).expect(200);
+    expect(first.body.data).toMatchObject({
+      totalCount: 3,
+      totalPages: 2,
+      page: 1,
+      pageSize: 2,
+    });
+    expect(
+      first.body.data.readings.map((row: { value: number }) => row.value),
+    ).toEqual([100, 130]);
+    const second = await get({ ...filters, page: 2 }).expect(200);
+    expect(second.body.data.readings).toHaveLength(1);
+    expect(second.body.data.readings[0].value).toBe(110);
+    expect(
+      (await get({ ...filters, page: 3 }).expect(200)).body.data.readings,
+    ).toEqual([]);
+    for (const invalid of [
+      { page: 0 },
+      { page: '1.5' },
+      { page: '1e2' },
+      { limit: 101 },
+    ]) {
+      await get(invalid).expect(400);
+    }
+    await get({ limit: 100 }).expect(200);
+  });
+
   it('returns 404 for an otherwise valid cross-user get, edit or delete', async () => {
     const first = await add(sample.date, slots[0], 100).expect(201);
     const path = prefix + '/readings/' + first.body.data.id;
@@ -350,7 +385,13 @@ describe('readings', () => {
       .get(prefix + '/readings')
       .query({ startDate: sample.date, endDate: sample.date })
       .expect(200);
-    expect(listed.body.data).toEqual([]);
+    expect(listed.body.data).toEqual({
+      readings: [],
+      totalCount: 0,
+      totalPages: 0,
+      page: 1,
+      pageSize: 20,
+    });
   });
 });
 
