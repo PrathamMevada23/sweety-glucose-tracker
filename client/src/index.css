@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --color-background: #f4f7f4;
+  --color-foreground: #192a24;
+  --color-card: #ffffff;
+  --color-border: #dce6de;
+  --color-muted: #edf3ee;
+  --color-muted-foreground: #51655a;
+  --color-primary: #176348;
+  --color-primary-foreground: #ffffff;
+  --color-accent: #e1f1e7;
+  --color-ring: #387b60;
+  --color-destructive: #a5262d;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    min-width: 280px;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+  }
+  button:not(:disabled),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+  a:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply min-w-0 rounded-2xl border border-border bg-card shadow-[0_2px_4px_rgba(25,42,36,0.035)];
+  }
+
+  .page-title {
+    @apply break-words text-[31px] leading-[1.13] font-bold tracking-[-0.05em] sm:text-[39px];
+  }
+
+  .panel-title {
+    @apply text-lg leading-tight font-bold tracking-[-0.025em];
+  }
+
+  .control {
+    @apply h-11 w-full min-w-0 appearance-none rounded-lg border border-border bg-card px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 aria-invalid:border-destructive disabled:opacity-65;
+  }
+
+  .date-control::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.65;
+  }
+}
