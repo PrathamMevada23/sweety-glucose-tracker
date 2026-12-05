@@ -10,14 +10,54 @@ Sweety is a full-stack demonstration app for recording blood glucose in mg/dL an
 - View a monthly glucose trend built from saved readings. Missing slots appear as gaps.
 - Try the full application using the repeatable local demo seed.
 
-## Screenshots
+## Screenshot gallery
 
-The dashboard, history, and mobile views use the seeded synthetic records.
+All views use synthetic demo data. Open an image for its full-size view.
 
-![Desktop dashboard with daily metrics, slots, history, and the monthly trend](docs/screenshots/dashboard.png)
+### Dashboard and mobile
 
-- [Readings history](docs/screenshots/readings-history.png)
-- [Mobile dashboard](docs/screenshots/dashboard-mobile.png)
+![Desktop dashboard with daily metrics, four reading slots, recent readings, and the monthly trend](docs/screenshots/dashboard.png)
+
+[Mobile dashboard and navigation](docs/screenshots/dashboard-mobile.png) · [Readings history](docs/screenshots/readings-history.png)
+
+<details>
+<summary>Account access</summary>
+
+| Sign in                                                                                                           | Create an account                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| ![Sign-in form with email, password visibility control, and a registration link](docs/screenshots/auth-login.png) | ![Registration form with name, email, password, and the minimum password length](docs/screenshots/auth-registration.png) |
+
+</details>
+
+<details>
+<summary>Reading management and validation</summary>
+
+| Whole-number validation                                                                                                                | Prefilled edit form                                                                                  |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| ![Add reading form retaining the decimal value and showing the 40–600 mg/dL validation error](docs/screenshots/reading-validation.png) | ![Edit form with the existing date, time slot, and glucose value](docs/screenshots/reading-edit.png) |
+
+| Four-slot daily limit                                                                                            | Delete confirmation                                                                           |
+| ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| ![Add form showing all four slots occupied and a disabled save button](docs/screenshots/reading-daily-limit.png) | ![Confirmation dialog identifying the reading to delete](docs/screenshots/reading-delete.png) |
+
+[Reading saved and daily count updated](docs/screenshots/reading-added.png) · [Date-range filter and page 2 of the results](docs/screenshots/history-filter-pagination.png)
+
+</details>
+
+<details>
+<summary>Reports and glucose trend</summary>
+
+| Month-to-date report                                                                                                                        | Previous calendar month                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| ![Month-to-date report with an inclusive range from the start of the month to the selected date](docs/screenshots/report-month-to-date.png) | ![Monthly report with the entire previous calendar month and its four summary metrics](docs/screenshots/report-monthly.png) |
+
+| Empty daily report                                                                                                      | Monthly trend tooltip                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| ![Empty daily report with zero readings, missing metrics, and four unrecorded slots](docs/screenshots/report-empty.png) | ![Monthly chart showing a recorded value with the date, slot, and mg/dL in its tooltip](docs/screenshots/trend-tooltip.png) |
+
+</details>
+
+The [API integration tests](server/tests/api.test.ts) and [reading form tests](client/tests/reading-editor.test.tsx) cover behavior such as user isolation, duplicate protection, date validation, and form submission. The Compose setup is documented below. The [hosted CI workflow](.github/workflows/ci.yml) runs migrations, lint, type checks, both test suites, and the build.
 
 ## Stack and architecture
 
@@ -104,7 +144,7 @@ npm run build
 
 The backend suite uses real PostgreSQL through Supertest. It requires a dedicated test database, applies the committed migrations, and uses uniquely named synthetic users that it removes after the run. Frontend form tests use React Testing Library and jsdom. The GitHub Actions workflow installs from the lockfile, starts a PostgreSQL service, runs migrations, executes both suites, and builds the application.
 
-Submission verification used a clean copy of the repository and fresh PostgreSQL development and test databases. Installation, migrations, lint, formatting, type checking, 33 PostgreSQL integration tests, six form tests, and the production build passed. A second seed run inserted zero additional readings. A Chromium smoke run over local HTTPS verified the secure cookie, registration, refresh, reading management, user isolation, reports, chart, pagination, logout, and responsive layouts. The first hosted GitHub Actions run is pending publication.
+Submission verification used a clean copy of the repository and fresh PostgreSQL development and test databases. Installation, migrations, lint, formatting, type checking, 33 PostgreSQL integration tests, six form tests, and the production build passed. A second seed run inserted zero additional readings. A Chromium smoke run over local HTTPS verified the secure cookie, registration, refresh, reading management, user isolation, reports, chart, pagination, logout, and responsive layouts. The [initial hosted GitHub Actions run](https://github.com/PrathamMevada23/sweety-glucose-tracker/actions/runs/47534530325) also passed.
 
 ### Production
 
@@ -159,11 +199,3 @@ Success uses `{success:true,data:...}`. The 204 response has no JSON body. An er
 ## Bonuses and limitations
 
 Docker Compose provides separate PostgreSQL services. The application runs through npm on the host. Pagination, the Recharts monthly trend, and six form tests are implemented. Authentication has no server-side token revocation or account recovery. Logout clears the browser cookie, while a previously issued token expires at its original time. The rate limiter is process-local. With more time, useful extensions would include server-side session revocation, account recovery, and an accessibility audit across additional browsers.
-
-## Two-to-three-minute demo
-
-1. **0:00–0:25** · Open Sweety and log in with the local demo account. Refresh to show that the session persists.
-2. **0:25–0:55** · Show daily completion and the four metrics. Switch to Month-to-date and Monthly and point out their exact ranges. Inspect a recorded point in the monthly trend.
-3. **0:55–1:35** · Add a reading in an open slot. Try a decimal to show the field error, correct it to a whole number, and save. Point out the updated count and average.
-4. **1:35–2:15** · Open Readings, filter to today, edit the saved value, and then delete that reading through the confirmation dialog.
-5. **2:15–2:35** · Switch to a mobile viewport to show the navigation, then log out.

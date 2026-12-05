@@ -9,11 +9,11 @@
 - [x] Pagination: API ordering, metadata, limits, and filter reset in the browser.
 - [x] Recharts trend: selected calendar month through today, with gaps for missing slots.
 - [x] React Testing Library: required, range, decimal, success, conflict, and edit prefill.
-- [x] Submission: idempotent seed, CI configuration, setup, browser screenshots, and demo script.
+- [x] Submission: idempotent seed, CI configuration, setup, and a screenshot gallery for the submission.
 - [x] Local acceptance: clean install, lint, formatting, typecheck, 33 PostgreSQL tests, six form tests, and production build.
 - [x] Production browser acceptance: local HTTPS, Secure HttpOnly cookie, core workflows, chart, pagination, and responsive navigation.
 - [x] Final submission audit: verify a clean repository copy against fresh PostgreSQL databases, inspect Git history, and scan for secrets.
-- [ ] Public GitHub repository and first hosted Actions run are pending publication.
+- [x] Public GitHub repository and first hosted Actions run verified.
 
 ## Decisions
 
