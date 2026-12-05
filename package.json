@@ -8,7 +8,7 @@
     "client"
   ],
   "engines": {
-    "node": ">=22.12.0"
+    "node": "^22.13.0 || >=24.0.0"
   },
   "scripts": {
     "shared:build": "npm run build -w @sweety/shared",
