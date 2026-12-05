@@ -1,0 +1,160 @@
+# Sweety — Blood Glucose Tracker
+
+Sweety is a full-stack demonstration app for recording blood glucose in mg/dL and reviewing daily, month-to-date, and previous-calendar-month reports. It is a demonstration tracking application and is not a clinically validated medical device.
+
+## Features
+
+- Register, log in, and log out with an expiring cookie session. Refreshing the page restores an active session.
+- Add, edit, filter, and delete readings. History is paginated, and deleting a reading requires confirmation.
+- Review highest, lowest, one-decimal average, and count for a selected date. Daily reports show all four time slots and completion progress.
+- View a monthly glucose trend built from saved readings. Missing slots appear as gaps.
+- Try the full application using the repeatable local demo seed.
+
+## Screenshots
+
+The dashboard, history, and mobile views use the seeded synthetic records.
+
+![Desktop dashboard with daily metrics, slots, history, and the monthly trend](docs/screenshots/dashboard.png)
+
+- [Readings history](docs/screenshots/readings-history.png)
+- [Mobile dashboard](docs/screenshots/dashboard-mobile.png)
+
+## Stack and architecture
+
+The npm workspaces form a modular monolith. `client/` contains the React and Vite interface, with strict TypeScript, React Router, TanStack Query, React Hook Form, Tailwind CSS, shadcn/ui components backed by Radix, Lucide, and Recharts. `server/` contains the Express REST API, Drizzle ORM, PostgreSQL, authentication middleware, and the committed SQL migration. `packages/shared/` contains Zod validation, calendar helpers, and API types. Vitest, Supertest, and React Testing Library cover the API and form behavior. ESLint and Prettier run locally and in GitHub Actions.
+
+Vite forwards `/api` to Express during development. The production Express server serves the built client and API from the same origin behind HTTPS.
+
+## Run locally
+
+Use Node.js 22.13+ on the 22.x line or Node.js 24+, npm, and either PostgreSQL 17 or Docker with Compose. From a fresh checkout, run:
+
+```bash
+npm ci
+cp .env.example .env
+node -e 'const fs = require("node:fs"); const { randomBytes } = require("node:crypto"); const file = ".env"; const env = fs.readFileSync(file, "utf8"); fs.writeFileSync(file, env.replace("replace-this-with-a-long-random-local-secret", randomBytes(48).toString("hex"))); fs.chmodSync(file, 0o600);'
+docker compose --profile test up -d --wait
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+Open [Sweety locally](http://localhost:5173). The Express API listens on port 4000. The development database listens on loopback port 5432, and the separate test database listens on port 5433. Both have persistent volumes and health checks.
+
+**Local demo credentials**
+
+| Email              | Password         |
+| ------------------ | ---------------- |
+| `demo@example.com` | `SweetyDemo123!` |
+
+These are public, local demonstration credentials. The seed uses dates relative to the application timezone and adds only missing synthetic demo readings. It preserves existing records, and production mode disables the seed.
+
+### PostgreSQL without Docker
+
+Create two databases in your PostgreSQL installation with a role that owns them. Adjust both connection strings in `.env` to match your role, host and ports.
+
+```bash
+createdb sweety
+createdb sweety_test
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+To stop the Compose services while retaining their volumes, run `docker compose --profile test down`. Use `npm run db:generate` after a schema change and commit the generated migration with its metadata. Use `npm run db:migrate` to apply migrations.
+
+### Environment
+
+| Variable                              | Purpose                                                                                                    |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                            | `development`, `test`, or `production`. Defaults to `development`.                                         |
+| `PORT`                                | Express listener. Defaults to `4000`.                                                                      |
+| `DATABASE_URL`                        | PostgreSQL connection string for the app and migration runner.                                             |
+| `TEST_DATABASE_URL`                   | Separate test PostgreSQL connection string. Its database name must end in `_test`.                         |
+| `JWT_SECRET`                          | Signing secret, with at least 32 characters. Generate it with the setup command or `openssl rand -hex 48`. |
+| `JWT_EXPIRES_IN`                      | Token lifetime in seconds, minutes, hours, or days, such as `1d`.                                          |
+| `CLIENT_ORIGIN`                       | Exact web origin, including a nonstandard port if used. Production requires HTTPS.                         |
+| `APP_TIMEZONE`                        | IANA timezone for all app calendar dates. Defaults to `Asia/Kolkata`.                                      |
+| `TRUST_PROXY_HOPS`                    | Trusted proxy hop count for Express. Defaults to `0`.                                                      |
+| `VITE_API_URL`                        | Public build-time API prefix, normally `/api/v1`.                                                          |
+| `API_PROXY_TARGET`                    | Development Vite proxy target. Defaults to `http://localhost:4000`.                                        |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`  | Compose database credentials. Keep both connection strings in sync if changed.                             |
+| `POSTGRES_PORT`, `TEST_POSTGRES_PORT` | Compose loopback ports. Defaults are `5432` and `5433`.                                                    |
+
+The project ignores real `.env` files. Put secrets in server configuration. Only public values belong in `VITE_*` variables.
+
+### Tests and build
+
+```bash
+npm run lint
+npm run format:check
+npm run typecheck
+npm test
+npm run build
+```
+
+The backend suite uses real PostgreSQL through Supertest. It requires a dedicated test database, applies the committed migrations, and uses uniquely named synthetic users that it removes after the run. Frontend form tests use React Testing Library and jsdom. The GitHub Actions workflow installs from the lockfile, starts a PostgreSQL service, runs migrations, executes both suites, and builds the application.
+
+The local submission verification passed 33 PostgreSQL integration tests and six form tests. The production build passed, and a Chromium smoke run over local HTTPS verified the secure cookie, registration, refresh, reading management, user isolation, reports, chart, pagination, logout and responsive layouts. GitHub Actions has been configured, and its first hosted run is pending repository submission.
+
+### Production
+
+Run migrations with the deployment database credentials and build the application with the intended public API prefix. Start the built server with `NODE_ENV=production npm start`. Configure `CLIENT_ORIGIN` to the exact public HTTPS origin, use a random production JWT secret, and terminate HTTPS at a reverse proxy. Set `TRUST_PROXY_HOPS` to the actual number of trusted hops and keep the Express port private to the proxy.
+
+The production cookie uses the `__Host-` prefix, `Secure`, `HttpOnly`, and `SameSite=Lax`. Run the client and API under the same HTTPS origin so the configured cookie behavior and request-origin checks match. Use synthetic records for demonstrations. Deployment with real health data would require a separate privacy and operational review, including access, retention, encryption, and incident handling.
+
+## Database
+
+| Table      | Design                                                                                                                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `users`    | UUID primary key, name, normalized unique email, bcrypt hash, and timezone-aware creation and update timestamps.                                                                     |
+| `readings` | UUID primary key, owning user foreign key with cascade deletion, PostgreSQL DATE, chronological enum slot, integer glucose value, and timezone-aware creation and update timestamps. |
+
+The composite unique index on user, date, and slot supports owner/date lookups. Required columns are non-null, and the database checks that the integer glucose value is between 40 and 600 inclusive.
+
+## API
+
+All routes use the `/api/v1` prefix. JSON writes require `Content-Type: application/json` and an `Origin` matching `CLIENT_ORIGIN`. API clients should retain the session cookie from login or registration and send it with subsequent requests.
+
+| Method and path              | Input                                                    | Successful response                                                  |
+| ---------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------- |
+| `GET /health`                | None                                                     | `200` with `{status:"ok"}` if PostgreSQL responds.                   |
+| `POST /auth/register`        | `{name,email,password}`                                  | `201`, session cookie, and `{user,today,timezone}`.                  |
+| `POST /auth/login`           | `{email,password}`                                       | `200`, session cookie, and `{user,today,timezone}`.                  |
+| `POST /auth/logout`          | None                                                     | `200` and `data: null`. Clears the cookie.                           |
+| `GET /auth/me`               | Session cookie                                           | `200` with `{user,today,timezone}`.                                  |
+| `POST /readings`             | `{date,slot,value}`                                      | `201` with the new reading.                                          |
+| `GET /readings`              | Optional `startDate`, `endDate`, `page`, `limit`         | `200` with `{readings,totalCount,totalPages,page,pageSize}`.         |
+| `GET /readings/:id`          | Reading UUID                                             | `200` with the reading.                                              |
+| `PATCH /readings/:id`        | Reading UUID and at least one of `date`, `slot`, `value` | `200` with the updated reading.                                      |
+| `DELETE /readings/:id`       | Reading UUID                                             | `204` with no body.                                                  |
+| `GET /reports/daily`         | Required `date`                                          | `200` with metrics and a slot-ordered `readings` array.              |
+| `GET /reports/month-to-date` | Required `date`                                          | `200` with metrics for the selected month through the selected date. |
+| `GET /reports/monthly`       | Required `date`                                          | `200` with metrics for the previous calendar month.                  |
+
+A user contains `id`, `name`, and `email`. A reading contains `id`, `userId`, `date`, `slot`, `value`, `createdAt`, and `updatedAt`. All ranges are inclusive. Pagination defaults to page 1 and limit 20 with a maximum limit of 100. Lists order by date descending and slot ascending. An empty result has `totalPages: 0`, and a page beyond the last returns an empty `readings` array.
+
+Valid slots in display order are `MORNING_FASTING`, `AFTER_BREAKFAST`, `AFTER_LUNCH`, and `AFTER_DINNER`. Report metrics are `startDate`, `endDate`, `highest`, `lowest`, `average`, and `count`. Empty reports return zero count and null glucose metrics. The daily endpoint always returns a readings array for its date.
+
+Success uses `{success:true,data:...}`. The 204 response has no JSON body. An error uses `{success:false,error:{code,message,fields?}}`. The optional `fields` object maps field names to readable messages. Invalid JSON and validation use 400, unauthenticated access uses 401, origin checks use 403, and missing or cross-user reading IDs use 404. Conflicts use 409, oversized bodies use 413, rate limits use 429, unexpected errors use 500, and a failed database health check uses 503.
+
+## Notes and assumptions
+
+- **Report dates.** For selected date 15 October 2026, Daily covers 15 October, Month-to-date covers 1–15 October, and Monthly covers 1–30 September. Calendar arithmetic handles month lengths, leap years, and year changes.
+- **Timezone.** All users share one configurable application timezone. Reading dates stay as PostgreSQL DATE and `YYYY-MM-DD` strings. The session response exposes the application date and timezone for frontend controls.
+- **Daily limit and conflicts.** PostgreSQL permits exactly four distinct slots per date and user. A transaction locks the owner row before checking or changing slots, and the database unique constraint prevents duplicates even across other writers. A valid create on a fully occupied day returns `DAILY_LIMIT` first. An occupied requested slot on a partly occupied day returns `DUPLICATE_SLOT`. Edits exclude their own row and check the destination date.
+- **Authentication.** Passwords use bcrypt cost 12 and have a 72-byte ceiling. The API verifies the JWT signature, issuer, audience, and expiration. The readable session response omits both password hashes and tokens. A mutation needs an exact allowed browser origin in addition to the cookie settings. Auth attempts are rate-limited per IP on each server process.
+- **Chart dates.** The trend covers the selected date's calendar month through the earlier of month-end and the application date. For an earlier day in the current month, it can show readings after the selected day. Each chart point is a real date and slot reading. Missing slots break the line.
+- **Privacy.** The demo uses synthetic data. Logging omits request bodies, tokens and glucose readings.
+
+## Bonuses and limitations
+
+Docker Compose provides separate PostgreSQL services. The application runs through npm on the host. Pagination, the Recharts monthly trend, and six form tests are implemented. Authentication has no server-side token revocation or account recovery. Logout clears the browser cookie, while a previously issued token expires at its original time. The rate limiter is process-local. With more time, useful extensions would include server-side session revocation, account recovery, and an accessibility audit across additional browsers.
+
+## Two-to-three-minute demo
+
+1. **0:00–0:25** · Open Sweety and log in with the local demo account. Refresh to show that the session persists.
+2. **0:25–0:55** · Show daily completion and the four metrics. Switch to Month-to-date and Monthly and point out their exact ranges. Scroll to the trend and inspect a recorded point.
+3. **0:55–1:35** · Add a reading in an open slot. Try a decimal to show the field error, correct it to a whole number, and save. Point out the updated count and average.
+4. **1:35–2:15** · Open Readings, filter to today, edit the saved value, and then delete that reading through the confirmation dialog.
+5. **2:15–2:35** · Switch to a mobile viewport to show the navigation, then log out.
