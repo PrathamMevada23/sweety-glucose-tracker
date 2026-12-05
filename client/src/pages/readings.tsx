@@ -36,9 +36,6 @@ export default function ReadingsPage() {
           <h1 className="page-title" ref={heading} tabIndex={-1}>
             Readings history
           </h1>
-          <p className="mt-2 text-muted-foreground">
-            Find and manage your recorded readings.
-          </p>
         </div>
         <Button onClick={() => open(today)}>
           <Plus /> Add reading
@@ -96,7 +93,9 @@ export default function ReadingsPage() {
             />
           </Field>
           <div className="flex flex-wrap gap-2 sm:pt-[27px]">
-            <Button type="submit">Apply filters</Button>
+            <Button type="submit" variant="outline">
+              Apply filters
+            </Button>
             <Button
               type="button"
               variant="ghost"
@@ -114,7 +113,7 @@ export default function ReadingsPage() {
       </form>
 
       <section className="panel overflow-hidden">
-        <h2 className="panel-title p-4 sm:p-5">Glucose readings</h2>
+        <h2 className="sr-only">Glucose readings</h2>
         {list.isPending ? (
           <div
             role="status"

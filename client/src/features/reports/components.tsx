@@ -1,18 +1,6 @@
 import { reportKinds, slotLabels, slots } from '@sweety/shared';
 import type { Reading, Report, ReportKind, Slot } from '@sweety/shared';
 import { useQuery } from '@tanstack/react-query';
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  ChartNoAxesCombined,
-  Clock3,
-  Droplet,
-  Moon,
-  Plus,
-  Sunrise,
-  SunMedium,
-  Utensils,
-} from 'lucide-react';
 import { useState } from 'react';
 import { ErrorState, Skeleton } from '@/components/feedback';
 import { Button } from '@/components/ui/button';
@@ -27,13 +15,6 @@ const reportNames: Record<ReportKind, string> = {
   'month-to-date': 'Month-to-date',
   monthly: 'Monthly',
 };
-const slotIcons = {
-  MORNING_FASTING: Sunrise,
-  AFTER_BREAKFAST: SunMedium,
-  AFTER_LUNCH: Utensils,
-  AFTER_DINNER: Moon,
-};
-
 export function SelectedDate({
   date,
   today,
@@ -82,58 +63,26 @@ export function SelectedDate({
 
 export function Metrics({ report }: { report: Report }) {
   const metrics = [
-    {
-      name: 'Highest',
-      value: report.highest,
-      Icon: ArrowUpRight,
-      color: 'bg-accent text-primary',
-      glucose: true,
-    },
-    {
-      name: 'Lowest',
-      value: report.lowest,
-      Icon: ArrowDownRight,
-      color: 'bg-[#e9f0fb] text-[#35578a]',
-      glucose: true,
-    },
-    {
-      name: 'Average',
-      value: report.average?.toFixed(1),
-      Icon: Droplet,
-      color: 'bg-[#efebf8] text-[#66528d]',
-      glucose: true,
-    },
-    {
-      name: 'Readings',
-      value: report.count,
-      Icon: ChartNoAxesCombined,
-      color: 'bg-[#f6efde] text-[#775821]',
-      glucose: false,
-    },
+    { name: 'Highest', value: report.highest, unit: 'mg/dL' },
+    { name: 'Lowest', value: report.lowest, unit: 'mg/dL' },
+    { name: 'Average', value: report.average?.toFixed(1), unit: 'mg/dL' },
+    { name: 'Readings', value: report.count },
   ];
+
   return (
-    <dl className="grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
-      {metrics.map(({ name, value, Icon, color, glucose }) => (
-        <div key={name} className="panel p-3.5 sm:p-5">
-          <div
-            className={`mb-3 grid size-9 place-items-center rounded-lg ${color}`}
-          >
-            <Icon aria-hidden="true" className="size-[19px]" />
-          </div>
-          <dt className="text-sm font-semibold text-muted-foreground">
-            {name}
-          </dt>
-          <dd className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+    <dl className="panel grid grid-cols-2 gap-px overflow-hidden bg-border sm:grid-cols-4">
+      {metrics.map(({ name, value, unit }) => (
+        <div key={name} className="min-w-0 bg-card px-4 py-4 sm:px-5">
+          <dt className="text-sm font-medium text-muted-foreground">{name}</dt>
+          <dd className="mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
             <span
-              className="text-[27px] leading-none font-bold tracking-tight tabular-nums sm:text-[32px]"
+              className="text-[25px] leading-none font-semibold tracking-tight tabular-nums sm:text-[29px]"
               aria-label={value == null ? 'No readings' : undefined}
             >
               {value ?? '—'}
             </span>
-            {glucose && value != null && (
-              <span className="text-xs font-semibold text-muted-foreground">
-                mg/dL
-              </span>
+            {unit && value != null && (
+              <span className="text-xs text-muted-foreground">{unit}</span>
             )}
           </dd>
         </div>
@@ -152,59 +101,46 @@ export function DailySlots({
   action?: (slot: Slot, reading?: Reading) => void;
 }) {
   return (
-    <section className="panel">
-      <div className="px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
+    <section className="panel flex h-full flex-col">
+      <div className="border-b border-border px-4 py-4 sm:px-5">
         <h2 className="panel-title">Daily readings</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1.5 text-xs text-muted-foreground">
           <time dateTime={date}>{displayDate(date)}</time> · {report.count} of 4
           readings recorded
         </p>
-        <div className="mt-3 grid grid-cols-4 gap-1" aria-hidden="true">
-          {slots.map((slot) => (
-            <span
-              key={slot}
-              className={`h-1 rounded-full ${report.readings?.some((row) => row.slot === slot) ? 'bg-primary' : 'bg-muted'}`}
-            />
-          ))}
-        </div>
       </div>
-      <ul className="divide-y divide-border px-4 pb-2 sm:px-5">
+      <ul className="flex flex-1 flex-col divide-y divide-border px-4 sm:px-5">
         {slots.map((slot) => {
           const reading = report.readings?.find((row) => row.slot === slot);
-          const Icon = slotIcons[slot];
           return (
             <li
               key={slot}
-              className="flex min-h-[63px] items-center gap-2.5 py-2 sm:gap-3"
+              className="flex min-h-[51px] flex-1 items-center gap-2 py-1.5"
             >
-              <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-primary">
-                <Icon aria-hidden="true" className="size-[17px]" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{slotLabels[slot]}</p>
-                <p className="mt-0.5 text-xs text-muted-foreground">
-                  {reading ? (
-                    <>
-                      <strong className="font-bold text-foreground">
-                        {reading.value}
-                      </strong>{' '}
-                      mg/dL
-                    </>
-                  ) : (
-                    'Not recorded'
-                  )}
-                </p>
-              </div>
+              <p className="min-w-0 flex-1 text-sm font-medium">
+                {slotLabels[slot]}
+              </p>
+              <p className="shrink-0 text-right text-xs text-muted-foreground">
+                {reading ? (
+                  <>
+                    <strong className="text-sm font-semibold text-foreground tabular-nums">
+                      {reading.value}
+                    </strong>{' '}
+                    mg/dL
+                  </>
+                ) : (
+                  'Not recorded'
+                )}
+              </p>
               {action && (
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="text-primary"
+                  className="px-2 text-primary"
                   onClick={() => action(slot, reading)}
                   aria-label={`${reading ? 'Edit' : 'Add'} ${slotLabels[slot]} reading`}
                 >
-                  {!reading && <Plus />}
                   {reading ? 'Edit' : 'Add'}
                 </Button>
               )}
@@ -231,10 +167,13 @@ export function ReportSection({
       <div
         role="status"
         aria-label="Loading report"
-        className="grid grid-cols-2 gap-4 xl:grid-cols-4"
+        className="panel grid grid-cols-2 gap-px overflow-hidden bg-border sm:grid-cols-4"
       >
         {slots.map((slot) => (
-          <Skeleton key={slot} className="h-[132px]" />
+          <div key={slot} className="bg-card px-4 py-4 sm:px-5">
+            <Skeleton className="mb-2 h-4 w-14" />
+            <Skeleton className="h-7 w-20" />
+          </div>
         ))}
       </div>
     );
@@ -247,17 +186,16 @@ export function ReportSection({
     );
   const report = query.data;
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="panel-title">{reportNames[kind]} report</h2>
-        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <Clock3 className="size-4" aria-hidden="true" />
+        <p className="text-sm text-muted-foreground">
           {displayRange(report.startDate, report.endDate)}
         </p>
       </div>
       <Metrics report={report} />
       {!report.count && (
-        <p className="rounded-lg border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           There are no readings for this period.
         </p>
       )}
@@ -288,7 +226,7 @@ export function ReportTabs({
       }}
       className={className}
     >
-      <TabsList aria-label="Report period" className="w-full sm:w-auto">
+      <TabsList aria-label="Report period" className="w-full">
         {reportKinds.map((key) => (
           <TabsTrigger key={key} value={key}>
             {reportNames[key]}

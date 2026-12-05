@@ -6,7 +6,6 @@ import {
   slots,
 } from '@sweety/shared';
 import { useQuery } from '@tanstack/react-query';
-import { ChartNoAxesCombined } from 'lucide-react';
 import {
   CartesianGrid,
   Line,
@@ -74,7 +73,10 @@ export default function MonthlyChart({
   const ticks = tickDays.map((day) => (day - 1) * slots.length);
 
   return (
-    <section className="panel p-4 sm:p-5" aria-labelledby="monthly-chart-title">
+    <section
+      className="panel h-full px-4 py-4 sm:px-5"
+      aria-labelledby="monthly-chart-title"
+    >
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 id="monthly-chart-title" className="panel-title">
           Monthly glucose trend
@@ -94,10 +96,6 @@ export default function MonthlyChart({
         />
       ) : !chart.data.length ? (
         <div className="grid min-h-36 place-content-center justify-items-center gap-2 text-center">
-          <ChartNoAxesCombined
-            className="size-6 text-primary"
-            aria-hidden="true"
-          />
           <p className="text-sm font-semibold">
             No readings for this month yet
           </p>
@@ -108,7 +106,7 @@ export default function MonthlyChart({
             Glucose (mg/dL)
           </p>
           <div
-            className="h-[228px] min-w-0"
+            className="h-[214px] min-w-0"
             aria-label="Monthly glucose trend in milligrams per deciliter"
           >
             <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -116,11 +114,7 @@ export default function MonthlyChart({
                 data={points}
                 margin={{ top: 8, right: 15, bottom: 0, left: 0 }}
               >
-                <CartesianGrid
-                  vertical={false}
-                  stroke="var(--color-border)"
-                  strokeDasharray="4 4"
-                />
+                <CartesianGrid vertical={false} stroke="var(--color-border)" />
                 <XAxis
                   type="number"
                   dataKey="index"
@@ -150,7 +144,7 @@ export default function MonthlyChart({
                     const point = points[Number(label)];
                     if (!active || !point || point.value === null) return null;
                     return (
-                      <div className="panel px-3 py-2 text-sm shadow-lg">
+                      <div className="panel px-3 py-2 text-sm shadow-md">
                         <p className="font-bold">{displayDate(point.date)}</p>
                         <p className="text-muted-foreground">
                           {slotLabels[point.slot]} · {point.value} mg/dL
@@ -163,7 +157,7 @@ export default function MonthlyChart({
                   type="linear"
                   dataKey="value"
                   stroke="var(--color-primary)"
-                  strokeWidth={2.5}
+                  strokeWidth={2}
                   dot={{ r: 3, fill: 'var(--color-primary)', strokeWidth: 0 }}
                   activeDot={{ r: 5 }}
                   connectNulls={false}

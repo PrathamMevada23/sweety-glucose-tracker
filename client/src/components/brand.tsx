@@ -2,15 +2,13 @@ import { Activity } from 'lucide-react';
 
 export function Brand() {
   return (
-    <div className="flex items-center gap-3" aria-label="Sweety">
-      <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-primary text-primary-foreground shadow-xs">
-        <Activity
-          className="size-[22px]"
-          aria-hidden="true"
-          strokeWidth={2.25}
-        />
+    <div className="flex items-center gap-2.5" aria-label="Sweety">
+      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
+        <Activity className="size-[18px]" aria-hidden="true" strokeWidth={2} />
       </span>
-      <span className="text-[23px] font-bold tracking-[-0.07em]">Sweety</span>
+      <span className="text-[20px] leading-none font-semibold tracking-[-0.04em]">
+        Sweety
+      </span>
     </div>
   );
 }

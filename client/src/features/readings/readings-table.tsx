@@ -1,6 +1,6 @@
 import { slotLabels } from '@sweety/shared';
 import type { Reading } from '@sweety/shared';
-import { ClipboardList, Pencil, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { displayDate } from '@/lib/utils';
 
@@ -16,14 +16,7 @@ export function ReadingsTable({
   if (!rows.length)
     return (
       <div className="grid min-h-36 place-content-center justify-items-center gap-2 px-5 py-6 text-center">
-        <ClipboardList
-          className="mb-1 size-6 text-primary"
-          aria-hidden="true"
-        />
         <p className="text-sm font-semibold">No readings found</p>
-        <p className="text-sm text-muted-foreground">
-          Readings will appear here when recorded for this period.
-        </p>
       </div>
     );
   const actions = onEdit || onDelete;
@@ -32,7 +25,7 @@ export function ReadingsTable({
       <caption className="sr-only">
         Blood glucose readings in milligrams per deciliter
       </caption>
-      <thead className="bg-muted/65 text-muted-foreground">
+      <thead className="border-b border-border bg-muted/60 text-muted-foreground">
         <tr>
           <th
             scope="col"
@@ -61,14 +54,14 @@ export function ReadingsTable({
       </thead>
       <tbody className="divide-y divide-border">
         {rows.map((reading) => (
-          <tr key={reading.id}>
+          <tr key={reading.id} className="hover:bg-muted/45">
             <td className="px-2.5 py-3 font-medium break-words sm:px-5">
               <time dateTime={reading.date}>{displayDate(reading.date)}</time>
             </td>
             <td className="px-2.5 py-3 text-muted-foreground sm:px-3">
               {slotLabels[reading.slot]}
             </td>
-            <td className="px-2.5 py-3 text-right font-bold tabular-nums sm:px-5">
+            <td className="px-2.5 py-3 text-right font-semibold tabular-nums sm:px-5">
               {reading.value}
             </td>
             {actions && (
@@ -90,7 +83,7 @@ export function ReadingsTable({
                       type="button"
                       variant="ghost"
                       size="icon-sm"
-                      className="text-destructive"
+                      className="text-muted-foreground hover:text-destructive"
                       onClick={(event) =>
                         onDelete(reading, event.currentTarget)
                       }

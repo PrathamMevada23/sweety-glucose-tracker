@@ -15,9 +15,6 @@ export default function ReportsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="page-title">Reports</h1>
-          <p className="mt-2 text-muted-foreground">
-            Review daily, month-to-date, and previous-month summaries.
-          </p>
         </div>
         <SelectedDate date={selectedDate} today={today} change={selectDate} />
       </div>

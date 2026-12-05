@@ -31,11 +31,11 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="page-title">Welcome, {user.name.split(/\s+/)[0]}</h1>
-          <p className="mt-2 text-muted-foreground">
-            Track your blood glucose readings over time.
+          <h1 className="page-title">Dashboard</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Welcome, {user.name.split(/\s+/)[0]}.
           </p>
         </div>
         <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-2.5 sm:flex">
@@ -50,65 +50,69 @@ export default function DashboardPage() {
         <ReportSection kind={kind} date={selectedDate} showSlots={false} />
       </ReportTabs>
 
-      <div className="grid gap-4 2xl:grid-cols-[minmax(300px,0.82fr)_minmax(0,1.18fr)] min-[1150px]:grid-cols-[minmax(290px,0.9fr)_minmax(0,1.1fr)]">
-        {daily.isPending ? (
-          <div
-            role="status"
-            aria-label="Loading daily slots"
-            className="panel p-4"
-          >
-            <Skeleton className="h-[338px]" />
-          </div>
-        ) : daily.isError ? (
-          <ErrorState
-            message={messageFor(daily.error)}
-            onRetry={() => void daily.refetch()}
-          />
-        ) : (
-          <DailySlots
-            date={selectedDate}
-            report={daily.data}
-            action={(slot, reading) => open(selectedDate, slot, reading)}
-          />
-        )}
-        <section className="panel overflow-hidden">
-          <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3 sm:px-5 sm:pt-5">
-            <h2 className="panel-title">Recent readings</h2>
-            <Button asChild variant="ghost" size="sm" className="text-primary">
-              <Link to="/readings">View history</Link>
-            </Button>
-          </div>
-          {recent.isPending ? (
+      <div className="grid gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)]">
+        <div className="min-w-0">
+          {daily.isPending ? (
             <div
               role="status"
-              aria-label="Loading recent readings"
-              className="space-y-3 px-5 pb-5"
+              aria-label="Loading daily slots"
+              className="panel p-4"
             >
-              {[0, 1, 2, 3].map((key) => (
-                <Skeleton key={key} className="h-10" />
-              ))}
+              <Skeleton className="h-[245px]" />
             </div>
-          ) : recent.isError ? (
-            <div className="px-4 pb-4">
-              <ErrorState
-                message={messageFor(recent.error)}
-                onRetry={() => void recent.refetch()}
-              />
-            </div>
+          ) : daily.isError ? (
+            <ErrorState
+              message={messageFor(daily.error)}
+              onRetry={() => void daily.refetch()}
+            />
           ) : (
-            <ReadingsTable rows={recent.data.readings} />
+            <DailySlots
+              date={selectedDate}
+              report={daily.data}
+              action={(slot, reading) => open(selectedDate, slot, reading)}
+            />
           )}
-        </section>
+        </div>
+        <div className="min-w-0">
+          <Suspense
+            fallback={
+              <div role="status" aria-label="Loading monthly trend">
+                <Skeleton className="h-52" />
+              </div>
+            }
+          >
+            <MonthlyChart selectedDate={selectedDate} today={today} />
+          </Suspense>
+        </div>
       </div>
-      <Suspense
-        fallback={
-          <div role="status" aria-label="Loading monthly trend">
-            <Skeleton className="h-52" />
+      <section className="panel overflow-hidden">
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5 sm:px-5">
+          <h2 className="panel-title">Recent readings</h2>
+          <Button asChild variant="ghost" size="sm" className="text-primary">
+            <Link to="/readings">View history</Link>
+          </Button>
+        </div>
+        {recent.isPending ? (
+          <div
+            role="status"
+            aria-label="Loading recent readings"
+            className="space-y-3 px-5 pb-5"
+          >
+            {[0, 1, 2, 3].map((key) => (
+              <Skeleton key={key} className="h-10" />
+            ))}
           </div>
-        }
-      >
-        <MonthlyChart selectedDate={selectedDate} today={today} />
-      </Suspense>
+        ) : recent.isError ? (
+          <div className="px-4 pb-4">
+            <ErrorState
+              message={messageFor(recent.error)}
+              onRetry={() => void recent.refetch()}
+            />
+          </div>
+        ) : (
+          <ReadingsTable rows={recent.data.readings} />
+        )}
+      </section>
       {editor}
       <Notice message={notice} dismiss={() => setNotice('')} />
     </div>

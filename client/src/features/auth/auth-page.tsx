@@ -62,20 +62,15 @@ function AuthForm({ registration }: { registration: boolean }) {
   });
 
   return (
-    <main className="grid min-h-dvh place-items-center p-5">
-      <section className="w-full max-w-[440px]">
-        <div className="mb-7 flex justify-center">
+    <main className="grid min-h-dvh place-items-center bg-card px-6 py-12">
+      <section className="w-full max-w-[360px]">
+        <div className="mb-9">
           <Brand />
         </div>
-        <div className="panel p-6 sm:p-9">
-          <h1 className="text-[30px] font-bold tracking-[-0.045em]">
-            {registration ? 'Create your account' : 'Welcome back'}
+        <div className="border-t border-border pt-7">
+          <h1 className="page-title mb-6">
+            {registration ? 'Create your account' : 'Log in to Sweety'}
           </h1>
-          <p className="mt-2 mb-7 text-sm leading-relaxed text-muted-foreground">
-            {registration
-              ? 'Start keeping track of your blood glucose readings.'
-              : 'Log in to view your blood glucose readings.'}
-          </p>
           <form className="space-y-4" onSubmit={submit} noValidate>
             {registration && (
               <Field id="name" label="Name" error={errors.name?.message}>
@@ -166,10 +161,10 @@ function AuthForm({ registration }: { registration: boolean }) {
             </Button>
           </form>
         </div>
-        <p className="mt-6 text-center text-sm text-muted-foreground">
+        <p className="mt-6 border-t border-border pt-5 text-sm text-muted-foreground">
           {registration ? 'Already have an account?' : 'New to Sweety?'}{' '}
           <Link
-            className="font-bold text-primary underline-offset-4 hover:underline"
+            className="font-medium text-primary underline-offset-4 hover:underline"
             to={registration ? '/login' : '/register'}
           >
             {registration ? 'Log in' : 'Create an account'}
